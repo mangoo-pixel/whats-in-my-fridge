@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What's in My Fridge? 🥑 - Find Recipes From Your Ingredients</title>
+    <meta name="description" content="Find delicious recipes based on ingredients you already have in your fridge. Reduce food waste and discover new meals!">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥑</text></svg>">
+    <style>
+        /* CSS Variables for Theming */
+        :root {
+            --bg-color: #e9ecef;
+            --fridge-bg: white;
+            --text-color: #333;
+            --header-color: #87ceeb;
+            --main-bg: #eafaff;
+            --card-bg: white;
+            --border-color: #ccc;
+            --accent-color: #87ceeb;
+            --button-hover-color: #5d9bb7;
+            --blog-card-bg: #f8f9fa;
+            --error-color: #ff4757;
+            --success-color: #2ed573;
+            --warning-color: #ffa502;
+        }
+
+        .dark-mode {
+            --bg-color: #1a202c;
+            --fridge-bg: #2d3748;
+            --text-color: #e2e8f0;
+            --header-color: #4fd1c5;
+            --main-bg: #2d3748;
+            --card-bg: #4a5568;
+            --border-color: #4a5568;
+            --accent-color: #4fd1c5;
+            --button-hover-color: #38b2ac;
+            --blog-card-bg: #2d3748;
+            --error-color: #ff6b81;
+            --success-color: #3dd68c;
+            --warning-color: #ffb142;
+        }
+        
+        /* General Styles */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* The Fridge Container */
+        #fridge-container {
+            background-color: var(--fridge-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            padding: 20px;
+            max-width: 900px;
+            width: 95%;
+            margin: 20px auto;
+            position: relative;
+            flex-grow: 1;
+            transition: background-color 0.3s ease;
+        }
+
+        /* The main content sections */
+        .content-section {
+            padding: 20px;
+            display: none; /* Hide all sections by default */
+        }
+
+        .content-section.active {
+            display: block; /* Show the active section */
+        }
+        
+        #app-main-content {
+            display: block; /* The main app content is visible initially */
+        }
+
+        /* Fridge Handle */
+        #fridge-container::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -15px; 
+            transform: translateY(-50%);
+            width: 15px;
+            height: 100px;
+            background-color: #c0c0c0;
+            border-top-left-radius: 5px;
+            border-bottom-left-radius: 5px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            z-index: 1;
+        }
+
+        header {
+            background-color: transparent;
+            padding: 20px;
+            box-shadow: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            color: var(--header-color);
+            margin: 0;
+        }
+
+        main {
+            background-color: var(--main-bg);
+            border-radius: 10px;
+            padding: 20px 10px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            transition: background-color 0.3s ease;
+        }
+
+        .input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            gap: 10px;
+        }
+        
+        #ingredient-tags-container {
+            flex-grow: 1;
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 5px;
+            min-height: 40px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            align-items: center;
+            transition: border-color 0.3s ease;
+        }
+
+        #ingredients-input {
+            border: none;
+            outline: none;
+            padding: 5px;
+            flex-grow: 1;
+            font-size: 1em;
+            background-color: transparent;
+            color: var(--text-color);
+        }
+        
+        .ingredient-tag {
+            background-color: #e9f5ff;
+            color: var(--accent-color);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .dark-mode .ingredient-tag {
+            background-color: #4a5568;
+            color: #4fd1c5;
+        }
+
+        .ingredient-tag .remove-tag {
+            cursor: pointer;
+            font-weight: bold;
+            color: #5d9bb7;
+        }
+        
+        .dark-mode .ingredient-tag .remove-tag {
+            color: #4fd1c5;
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin-top: 10px;
+        }
+
+        #search-btn, #clear-btn, #my-recipes-btn, #back-to-search-btn, #blog-btn {
+            padding: 12px 25px;
+            border: none;
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600; 
+            transition: background-color 0.3s ease;
+        }
+
+        #search-btn:hover, #clear-btn:hover, #my-recipes-btn:hover, #back-to-search-btn:hover, #blog-btn:hover {
+            background-color: var(--button-hover-color);
+        }
+        
+        #my-recipes-btn {
+            background-color: #90ee90;
+        }
+        
+        #my-recipes-btn:hover {
+            background-color: #7ccf7c;
+        }
+        
+        #back-to-search-btn {
+            background-color: #6c757d;
+        }
+
+        #back-to-search-btn:hover {
+            background-color: #5a6268;
+        }
+
+        #recipes-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .recipe-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1); 
+            width: 250px; 
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.15); 
+        }
+
+        .recipe-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .recipe-card h3 {
+            padding: 15px;
+            margin: 0;
+            font-size: 1.2em;
+            color: var(--text-color);
+        }
+        
+        .relevance-score {
+            font-size: 0.9em;
+            color: #666;
+            padding: 0 15px 15px;
+        }
+        .dark-mode .relevance-score {
+            color: #a0aec0;
+        }
+        
+        /* My Recipes Section */
+        #my-recipes-section {
+            display: none; 
+            padding: 20px;
+        }
+        
+        #my-recipes-section h2 {
+            color: var(--header-color); 
+            border-bottom: 2px solid var(--header-color);
+            padding-bottom: 10px;
+        }
+        
+        #my-recipes-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 40px; 
+            justify-items: center;
+        }
+        
+        #my-recipes-section .action-buttons {
+            margin-top: 0;
+        }
+        
+        #my-recipes-section #back-to-search-btn {
+            display: block; 
+            margin: 0 auto 20px auto; 
+            width: fit-content; 
+        }
+        
+        .select-container {
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .select-container select {
+            width: 100%;
+            padding: 10px;
+            font-size: 1em;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--fridge-bg);
+            color: var(--text-color);
+        }
+
+        /* Modal for detailed recipe view */
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 10;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.7);
+            padding-top: 50px;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: var(--fridge-bg);
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 900px;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: background-color 0.3s ease;
+        }
+
+        .close-btn {
+            color: #aaa;
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: black;
+            text-decoration: none;
+        }
+        .dark-mode .close-btn:hover,
+        .dark-mode .close-btn:focus {
+            color: var(--text-color);
+        }
+
+        #recipe-details h2 {
+            text-align: center;
+            color: var(--header-color);
+        }
+
+        #recipe-details img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin: 20px auto;
+        }
+        
+        #save-recipe-btn {
+            padding: 10px 20px;
+            border: none;
+            background-color: #ffc107;
+            color: #333;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+        }
+        
+        #save-recipe-btn.saved {
+            background-color: #28a745;
+            color: white;
+            cursor: default;
+        }
+        
+        #save-recipe-btn:hover:not(:disabled) {
+            background-color: #e0a800;
+        }
+        
+        #save-recipe-btn.saved:hover {
+            background-color: #28a745;
+        }
+
+        #recipe-details .content-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        #recipe-details .ingredients,
+        #recipe-details .instructions {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        #recipe-details h3 {
+            border-bottom: 2px solid var(--header-color);
+            padding-bottom: 5px;
+        }
+
+        #recipe-details ul, #recipe-details ol {
+            list-style: none;
+            padding: 0;
+        }
+
+        #recipe-details li {
+            background-color: var(--bg-color);
+            margin-bottom: 5px;
+            padding: 8px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        
+        #recipe-details li a {
+            text-decoration: none;
+            color: var(--text-color);
+            font-weight: 600;
+        }
+        
+        #recipe-details li a:hover {
+            color: var(--header-color);
+        }
+
+        /* Empty State */
+        .empty-message-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #6c757d;
+            padding: 50px 20px;
+            gap: 20px;
+        }
+
+        .dark-mode .empty-message-container {
+            color: #a0aec0;
+        }
+
+        .empty-message-container .icon {
+            font-size: 60px;
+        }
+
+        .empty-message-container p {
+            margin: 0;
+            font-size: 1.2em;
+        }
+        
+        /* Loading Spinner */
+        .loading-spinner {
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid var(--accent-color);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 50px auto;
+        }
+        .dark-mode .loading-spinner {
+            border-color: #4a5568;
+            border-top-color: var(--accent-color);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Toast Notification */
+        .toast-notification {
+            visibility: hidden;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            text-align: center;
+            border-radius: 5px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.5s, visibility 0s linear 0.5s;
+        }
+
+        .toast-notification.show {
+            visibility: visible;
+            opacity: 1;
+            transition: opacity 0.5s;
+        }
+        
+        /* Delete Button for saved recipes */
+        #my-recipes-container .recipe-card .delete-btn-container button {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        
+        #my-recipes-container .recipe-card .delete-btn-container button:hover {
+            background-color: #c82333;
+        }
+        
+        #app-footer {
+            text-align: center; 
+            padding: 20px; 
+            color: var(--text-color); 
+            font-size: 0.9em;
+            transition: color 0.3s ease;
+        }
+        .dark-mode #app-footer {
+            color: #a0aec0;
+        }
+        
+        #app-footer a {
+            color: var(--text-color); 
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .dark-mode #app-footer a {
+            color: #a0aec0;
+        }
+
+        /* Page Content Styles */
+        .page-content {
+            max-width: 800px;
+            margin: auto;
+            background-color: var(--fridge-bg);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: left;
+            transition: background-color 0.3s ease;
+        }
+
+        .page-content h1, .page-content h2 {
+            color: var(--header-color);
+            border-bottom: 2px solid var(--header-color);
+            padding-bottom: 5px;
+        }
+        
+        .page-content a {
+            color: var(--accent-color);
+        }
+
+        /* Blog specific styles */
+        .blog-post {
+            background-color: var(--blog-card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            text-align: left;
+            transition: background-color 0.3s ease;
+        }
+
+        .blog-post h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #ced4da;
+        }
+        .dark-mode .blog-post h2 {
+            border-color: #4a5568;
+        }
+
+        .blog-post .read-more {
+            display: inline-block;
+            margin-top: 10px;
+            color: var(--accent-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .blog-post .read-more:hover {
+            text-decoration: underline;
+        }
+        
+        /* Highlight the blog link in the footer */
+        #app-footer .blog-link {
+            color: var(--accent-color);
+            font-weight: bold;
+            padding: 0 5px;
+        }
+
+        #app-footer .blog-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Dark Mode Toggle Button */
+        #dark-mode-toggle {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-color);
+            transition: color 0.3s ease;
+        }
+        
+        #dark-mode-toggle:hover {
+            color: var(--accent-color);
+        }
+
+        /* Error Message */
+        .error-message {
+            color: var(--error-color);
+            margin: 10px 0;
+            font-weight: 600;
+        }
+
+        /* Offline Message */
+        .offline-message {
+            background-color: var(--warning-color);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: none;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .input-container {
+                flex-direction: column;
+            }
+
+            #ingredient-tags-container {
+                max-width: 100%;
+                margin-bottom: 10px;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 20px auto;
+            }
+
+            #recipe-details .content-container {
+                flex-direction: column;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            #fridge-container::before,
+            #dark-mode-toggle,
+            #search-btn,
+            #clear-btn,
+            #my-recipes-btn,
+            #back-to-search-btn,
+            #save-recipe-btn,
+            .delete-btn-container,
+            #app-footer {
+                display: none !important;
+            }
+            
+            #fridge-container {
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+            
+            .recipe-card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="offline-message" id="offline-message">
+        You are currently offline. Some features may not be available.
+    </div>
+
+    <div id="fridge-container">
+        <header>
+            <h1>What's in My Fridge?</h1>
+            <button id="dark-mode-toggle" aria-label="Toggle dark mode">
+                <!-- Sun/Moon icon for toggle -->
+                ☀️
+            </button>
+        </header>
+        <p>Enter your ingredients to find recipes!</p>
+
+        <section id="app-main-content" class="content-section active">
+            <main id="search-section">
+                <div class="input-container">
+                    <!-- The ingredient tags container -->
+                    <div id="ingredient-tags-container">
+                        <input type="text" id="ingredients-input" placeholder="e.g., chicken, onion, tomatoes" aria-label="Enter ingredients">
+                    </div>
+                    
+                    <div id="input-error" class="error-message" style="display: none;"></div>
+                    
+                    <div class="action-buttons">
+                        <button id="search-btn">Find Recipes</button>
+                        <button id="clear-btn">Clear</button>
+                        <button id="my-recipes-btn">My saved recipes</button>
+                    </div>
+                </div>
+
+                <div id="recipes-container">
+                    <!-- Recipes will be displayed here -->
+                </div>
+            </main>
+            
+            <main id="my-recipes-section">
+                <button id="back-to-search-btn">Back to Search</button>
+                <h2>My Saved Recipes</h2>
+                <div id="my-recipes-container">
+                    <!-- Saved recipes will be displayed here -->
+                </div>
+            </main>
+        </section>
+
+        <!-- About Us Section -->
+        <section id="about-section" class="content-section">
+            <div class="page-content">
+                <span class="close-btn" onclick="showSection('app-main-content')" aria-label="Close">&times;</span>
+                <h1>About Us</h1>
+                <p>Welcome to "What's in My Fridge?"! This web app was created to solve a common problem: figuring out what to cook with the ingredients you already have. We use a powerful recipe database to help you find delicious and relevant recipes, so you can make the most of your food and reduce waste.</p>
+                <p>Our goal is to make cooking easier and more enjoyable for everyone. We believe that with a little creativity, you can turn a handful of ingredients into a fantastic meal. Happy cooking!</p>
+            </div>
+        </section>
+
+        <!-- Contact Us Section -->
+        <section id="contact-section" class="content-section">
+            <div class="page-content">
+                <span class="close-btn" onclick="showSection('app-main-content')" aria-label="Close">&times;</span>
+                <h1>Contact Us</h1>
+                <p>Have a question, feedback, or suggestion? We'd love to hear from you!</p>
+                <p>You can reach out to us directly via email at:</p>
+                <p><a href="mailto:amlmc@proton.me">amlmc@proton.me</a></p>
+            </div>
+        </section>
+
+        <!-- Privacy Policy Section -->
+        <section id="privacy-section" class="content-section">
+            <div class="page-content">
+                <span class="close-btn" onclick="showSection('app-main-content')" aria-label="Close">&times;</span>
+                <h1>Privacy Policy</h1>
+                <p>This Privacy Policy explains how "What's in My Fridge?" ("we", "us", or "our") collects, uses, and protects your information.</p>
+                <h2>Information We Collect</h2>
+                <p>We do not directly collect personal identifiable information from you when you use this web app. We do not require sign-up or store any personal data on our servers.</p>
+                <p>However, we use third-party services that may collect information from you. This includes:</p>
+                <ul>
+                    <li><strong>Google AdSense:</strong> This service uses cookies to serve ads based on your visit to this and other sites on the Internet. Google’s use of advertising cookies enables it and its partners to serve ads to your users based on their visit to your sites and/or other sites on the Internet.</li>
+                    <li><strong>Affiliate Partners:</strong> We may use affiliate links from partners. When you click on these links and make a purchase, the partner may track this action to credit us with a commission. They may use cookies for this purpose.</li>
+                </ul>
+                <h2>Use of Your Information</h2>
+                <p>We use the data collected by these third-party services to analyze app usage, improve our service, and to display relevant advertisements and affiliate links. We do not sell or share your personal information with other companies.</p>
+                <h2>Cookies and Tracking Technologies</h2>
+                <p>Third-party services may use cookies and similar technologies to collect information about your browsing activities. You can choose to disable cookies through your browser settings, but this may affect how the app and other websites function.</p>
+                <h2>Changes to This Policy</h2>
+                <p>We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page.</p>
+                <h2>Contact Us</h2>
+                <p>If you have any questions about this Privacy Policy, please contact us at <a href="mailto:amlmc@proton.me">amlmc@proton.me</a>.</p>
+            </div>
+        </section>
+        
+        <!-- Blog Section -->
+        <section id="blog-section" class="content-section">
+            <div class="page-content">
+                <span class="close-btn" onclick="showSection('app-main-content')" aria-label="Close">&times;</span>
+                <h1>Our Blog</h1>
+                <p>Welcome to the official blog of What's in My Fridge?! Here you'll find tips, tricks, and inspiration to make cooking more fun and less wasteful.</p>
+                
+                <div id="blog-posts-container">
+                    <!-- Blog posts will be displayed here -->
+                    <div class="blog-post">
+                        <h2>5 Simple Tips to Reduce Food Waste</h2>
+                        <p>Food waste is a huge problem, but it's one you can easily solve in your own kitchen. By planning meals, using leftovers creatively, and understanding proper storage, you can save money and help the environment...</p>
+                        <a href="#" class="read-more" onclick="showBlogPost(1)">Read More &raquo;</a>
+                    </div>
+                    
+                    <div class="blog-post">
+                        <h2>Quick and Easy 15-Minute Meals</h2>
+                        <p>When you're short on time, a quick meal is essential. We've put together a few simple recipes that can be made in under 15 minutes using common ingredients you might already have in your fridge...</p>
+                        <a href="#" class="read-more" onclick="showBlogPost(2)">Read More &raquo;</a>
+                    </div>
+                </div>
+
+                <!-- Full blog post content -->
+                <div id="blog-post-content-1" style="display:none;" class="full-post-content">
+                    <span class="close-btn" onclick="backToBlogList()" aria-label="Close">&times;</span>
+                    <h2>5 Simple Tips to Reduce Food Waste</h2>
+                    <p>Food waste is a huge problem, with a staggering amount of food going to waste every year. But you can make a big difference right in your own kitchen. By being mindful of how you shop, cook, and store food, you can save money and help the environment.</p>
+
+                    <h3>1. Plan Your Meals</h3>
+                    <p>Before you go grocery shopping, take a few minutes to plan your meals for the week. Make a shopping list and stick to it. This prevents impulse buys and ensures you only buy what you need.</p>
+
+                    <h3>2. Store Food Properly</h3>
+                    <p>Knowing where to store food is key. For example, storing bananas and avocados in the fridge can prevent them from ripening too quickly. Use airtight containers for leftovers to keep them fresh for longer.</p>
+
+                    <h3>3. Use Leftovers Creatively</h3>
+                    <p>Don't just throw out leftovers. Transform them! Leftover chicken can become a salad or sandwich filling, and leftover vegetables can be added to a soup or frittata. Think of leftovers as a head start on your next meal.</p>
+
+                    <h3>4. Understand "Best Before" and "Use By" Dates</h3>
+                    <p>Many people confuse these dates. "Use by" dates are about safety and should be followed. However, "best before" dates are about quality. Food is often perfectly safe to eat after this date, so give it a smell and a look before you toss it.</p>
+
+                    <h3>5. Use "What's in My Fridge?"</h3>
+                    <p>This is where our app comes in! Before you go shopping, use the app to see what you can make with the ingredients you already have. This is a powerful way to make sure no food goes to waste.</p>
+                </div>
+
+                <div id="blog-post-content-2" style="display:none;" class="full-post-content">
+                    <span class="close-btn" onclick="backToBlogList()" aria-label="Close">&times;</span>
+                    <h2>Quick and Easy 15-Minute Meals</h2>
+                    <p>When you're short on time and your stomach is rumbling, a quick and delicious meal is essential. You don't need a lot of complex ingredients or skills to whip up something great. Here are a few simple ideas to get dinner on the table in 15 minutes or less!</p>
+
+                    <h3>1. Speedy Scrambled Eggs with Avocado Toast</h3>
+                    <p>A classic for a reason! Scramble two or three eggs with a splash of milk, salt, and pepper. While they're cooking, toast a slice of bread and mash an avocado on top. Top the toast with your eggs, a sprinkle of red pepper flakes, and a squeeze of lime juice for a vibrant, healthy meal.</p>
+
+                    <h3>2. 5-Ingredient Pasta</h3>
+                    <p>This is a lifesaver for busy weeknights. Cook a serving of pasta according to the package directions. While it's boiling, sauté some minced garlic in olive oil. Once the pasta is cooked, drain it and toss it with the garlic oil, some fresh spinach (it will wilt instantly!), a handful of cherry tomatoes, and a sprinkle of grated cheese. Season with salt and pepper. Done!</p>
+                    
+                    <h3>3. Simple Tuna Salad Lettuce Wraps</h3>
+                    <p>If you're looking for something fresh and low-carb, this is it. Mix a can of tuna with mayonnaise, a bit of finely chopped onion, and some celery if you have it. Season with salt, pepper, and a pinch of paprika. Spoon the tuna salad into large, crisp lettuce leaves (like butter or iceberg lettuce) and serve immediately. It's light, quick, and packed with protein.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- The Modal for detailed recipe view -->
+    <div id="recipe-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" aria-label="Close">&times;</span>
+            <div id="recipe-details">
+                <!-- Detailed recipe content will be dynamically loaded here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- The Toast Notification -->
+    <div id="toast-notification" class="toast-notification"></div>
+
+    <!-- FOOTER -->
+    <div id="app-footer">
+        <p>&copy; 2024 What's in My Fridge?. All rights reserved.</p>
+        <p>
+            <a href="#" onclick="showSection('about-section')">About</a> |
+            <a href="#" onclick="showSection('contact-section')">Contact</a> |
+            <a href="#" onclick="showSection('privacy-section')">Privacy Policy</a> |
+            <a href="#" class="blog-link" onclick="showSection('blog-section')">Blog</a>
+        </p>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ingredientsInput = document.getElementById('ingredients-input');
+            const ingredientTagsContainer = document.getElementById('ingredient-tags-container');
+            const searchBtn = document.getElementById('search-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const myRecipesBtn = document.getElementById('my-recipes-btn');
+            const backToSearchBtn = document.getElementById('back-to-search-btn');
+            const searchSection = document.getElementById('search-section');
+            const myRecipesSection = document.getElementById('my-recipes-section');
+            const recipesContainer = document.getElementById('recipes-container');
+            const myRecipesContainer = document.getElementById('my-recipes-container');
+            const recipeModal = document.getElementById('recipe-modal');
+            const closeModalBtn = document.querySelector('#recipe-modal .close-btn');
+            const recipeDetails = document.getElementById('recipe-details');
+            const toastNotification = document.getElementById('toast-notification');
+            const inputError = document.getElementById('input-error');
+            const allSections = document.querySelectorAll('.content-section');
+            const darkModeToggle = document.getElementById('dark-mode-toggle');
+            const offlineMessage = document.getElementById('offline-message');
+
+            let userIngredients = [];
+
+            // Check online status
+            window.addEventListener('online', () => {
+                offlineMessage.style.display = 'none';
+            });
+
+            window.addEventListener('offline', () => {
+                offlineMessage.style.display = 'block';
+            });
+
+            // Set initial online status
+            if (!navigator.onLine) {
+                offlineMessage.style.display = 'block';
+            }
+
+            // --- Dark Mode Logic ---
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                darkModeToggle.textContent = '🌙';
+            } else {
+                document.body.classList.remove('dark-mode');
+                darkModeToggle.textContent = '☀️';
+            }
+
+            darkModeToggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                if (document.body.classList.contains('dark-mode')) {
+                    localStorage.setItem('theme', 'dark');
+                    darkModeToggle.textContent = '🌙';
+                } else {
+                    localStorage.setItem('theme', 'light');
+                    darkModeToggle.textContent = '☀️';
+                }
+            });
+
+            // --- Navigation Functions ---
+            window.showSection = function(sectionId) {
+                allSections.forEach(section => {
+                    section.classList.remove('active');
+                    section.style.display = 'none';
+                });
+
+                const targetSection = document.getElementById(sectionId);
+                targetSection.classList.add('active');
+                targetSection.style.display = 'block';
+
+                if (sectionId === 'app-main-content') {
+                    searchSection.style.display = 'block';
+                    myRecipesSection.style.display = 'none';
+                }
+            };
+
+            window.showBlogPost = function(postId) {
+                document.getElementById('blog-posts-container').style.display = 'none';
+                document.getElementById('blog-post-content-' + postId).style.display = 'block';
+            };
+            
+            window.backToBlogList = function() {
+                document.querySelectorAll('.full-post-content').forEach(post => {
+                    post.style.display = 'none';
+                });
+                document.getElementById('blog-posts-container').style.display = 'block';
+            };
+
+            // --- Ingredient Input Handling ---
+            ingredientsInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter' || e.key === ',') {
+                    const value = ingredientsInput.value.replace(',', '').trim();
+                    if (value && !userIngredients.includes(value)) {
+                        userIngredients.push(value);
+                        addTag(value);
+                        ingredientsInput.value = '';
+                        hideInputError();
+                    }
+                }
+            });
+
+            function addTag(ingredient) {
+                const tag = document.createElement('span');
+                tag.classList.add('ingredient-tag');
+                tag.innerHTML = `${ingredient} <span class="remove-tag" aria-label="Remove ${ingredient}">&times;</span>`;
+                ingredientTagsContainer.insertBefore(tag, ingredientsInput);
+                
+                tag.querySelector('.remove-tag').addEventListener('click', () => {
+                    removeTag(tag, ingredient);
+                });
+            }
+            
+            function removeTag(tag, ingredient) {
+                tag.remove();
+                userIngredients = userIngredients.filter(ing => ing !== ingredient);
+            }
+            
+            // Clear ingredients
+            clearBtn.addEventListener('click', () => {
+                userIngredients = [];
+                ingredientTagsContainer.querySelectorAll('.ingredient-tag').forEach(tag => tag.remove());
+                ingredientsInput.value = '';
+                hideInputError();
+            });
+
+            // --- Recipe Search ---
+            searchBtn.addEventListener('click', () => {
+                if (userIngredients.length > 0) {
+                    fetchRecipes(userIngredients); 
+                } else {
+                    showInputError("Please enter at least one ingredient to find recipes.");
+                }
+            });
+
+            // --- Navigation between sections ---
+            myRecipesBtn.addEventListener('click', () => {
+                searchSection.style.display = 'none';
+                myRecipesSection.style.display = 'block';
+                displaySavedRecipes();
+            });
+
+            backToSearchBtn.addEventListener('click', () => {
+                myRecipesSection.style.display = 'none';
+                searchSection.style.display = 'block';
+            });
+
+            // --- Modal Handling ---
+            closeModalBtn.addEventListener('click', () => {
+                recipeModal.style.display = 'none';
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target === recipeModal) {
+                    recipeModal.style.display = 'none';
+                }
+            });
+            
+            // --- Error Handling ---
+            function showInputError(message) {
+                inputError.textContent = message;
+                inputError.style.display = 'block';
+            }
+            
+            function hideInputError() {
+                inputError.style.display = 'none';
+            }
+            
+            function displayEmptyState(container, message) {
+                container.innerHTML = `
+                    <div class="empty-message-container">
+                        <span class="icon">🔍</span>
+                        <p>${message}</p>
+                    </div>
+                `;
+            }
+            
+            function showToast(message, isError = false) {
+                toastNotification.textContent = message;
+                toastNotification.style.backgroundColor = isError ? 'rgba(255, 71, 87, 0.9)' : 'rgba(0, 0, 0, 0.7)';
+                toastNotification.classList.add('show');
+                
+                setTimeout(() => {
+                    toastNotification.classList.remove('show');
+                }, 3000);
+            }
+            
+            function getAffiliateLink(ingredient) {
+                const baseUrl = 'https://www.lazada.com.my/shop/buy-';
+                const cleanIngredient = ingredient.toLowerCase().replace(/ /g, '-');
+                return `${baseUrl}${cleanIngredient}`;
+            }
+
+            // --- Recipe Fetching and Display ---
+            async function fetchRecipes(userIngredients) {
+                recipesContainer.innerHTML = '<div class="loading-spinner"></div>';
+
+                try {
+                    let initialMeals = [];
+                    
+                    const fetchPromises = userIngredients.map(ingredient => {
+                        const encodedIngredient = encodeURIComponent(ingredient.trim());
+                        return fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?i=${encodedIngredient}`)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error(`HTTP error! status: ${response.status}`);
+                                }
+                                return response.json();
+                            })
+                            .then(data => data.meals || [])
+                            .catch(error => {
+                                console.error(`Error fetching recipes for ${ingredient}:`, error);
+                                showToast(`Failed to fetch recipes for "${ingredient}"`, true);
+                                return [];
+                            });
+                    });
+
+                    const allMealResults = await Promise.all(fetchPromises);
+                    initialMeals = allMealResults.flat();
+
+                    const uniqueMealIds = new Set(initialMeals.map(meal => meal.idMeal));
+
+                    if (uniqueMealIds.size === 0) {
+                        displayEmptyState(recipesContainer, "No recipes found with those ingredients. Try a different combination!");
+                        return;
+                    }
+
+                    const detailPromises = Array.from(uniqueMealIds).map(mealId => 
+                        fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${mealId}`)
+                            .then(response => {
+                                if (!response.ok) {
+                                    throw new Error(`HTTP error! status: ${response.status}`);
+                                }
+                                return response.json();
+                            })
+                            .then(data => data.meals[0])
+                            .catch(error => {
+                                console.error(`Error fetching details for meal ${mealId}:`, error);
+                                showToast("Failed to load recipe details", true);
+                                return null;
+                            })
+                    );
+
+                    const detailedMeals = await Promise.all(detailPromises);
+
+                    const scoredMeals = detailedMeals.map(meal => {
+                        if (!meal) return null;
+                        
+                        let score = 0;
+                        const mealIngredients = [];
+                        for (let i = 1; i <= 20; i++) {
+                            const ingredient = meal[`strIngredient${i}`];
+                            if (ingredient && ingredient.trim() !== '') {
+                                mealIngredients.push(ingredient.toLowerCase());
+                            }
+                        }
+
+                        userIngredients.forEach(userIng => {
+                            if (mealIngredients.includes(userIng.toLowerCase())) {
+                                score++;
+                            }
+                        });
+                        return { ...meal, score: score };
+                    }).filter(meal => meal !== null);
+
+                    const sortedMeals = scoredMeals.sort((a, b) => b.score - a.score);
+
+                    recipesContainer.innerHTML = '';
+                    if (sortedMeals.length > 0) {
+                        sortedMeals.forEach(meal => {
+                            const recipeCard = createRecipeCard(meal, true);
+                            recipesContainer.appendChild(recipeCard);
+                        });
+                    } else {
+                        displayEmptyState(recipesContainer, "No recipes found. Try adding more or different ingredients.");
+                    }
+
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                    recipesContainer.innerHTML = '';
+                    showToast("Failed to fetch recipes. Please check your connection and try again.", true);
+                }
+            }
+
+            function fetchRecipeDetails(mealId) {
+                const url = `https://www.themealdb.com/api/json/v1/1/lookup.php?i=${mealId}`;
+                
+                recipeDetails.innerHTML = '<p class="empty-message">Loading recipe details...</p>';
+                recipeModal.style.display = 'block';
+
+                fetch(url)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        const meal = data.meals[0];
+                        
+                        let ingredientsList = '';
+                        for (let i = 1; i <= 20; i++) {
+                            const ingredient = meal[`strIngredient${i}`];
+                            const measure = meal[`strMeasure${i}`];
+                            if (ingredient && ingredient.trim() !== '' && measure && measure.trim() !== '') {
+                                const affiliateUrl = getAffiliateLink(ingredient);
+                                ingredientsList += `<li>${measure} <a href="${affiliateUrl}" target="_blank" rel="noopener noreferrer">${ingredient}</a></li>`;
+                            }
+                        }
+
+                        const instructionsArray = meal.strInstructions.split('\r\n').filter(step => step.trim() !== '');
+                        let instructionsList = '';
+                        if (instructionsArray.length > 0) {
+                            instructionsArray.forEach(step => {
+                                instructionsList += `<li>${step}</li>`;
+                            });
+                        } else {
+                            instructionsList = `<li>${meal.strInstructions}</li>`;
+                        }
+                        
+                        let savedRecipes = JSON.parse(localStorage.getItem('savedRecipes')) || [];
+                        const isRecipeSaved = savedRecipes.some(recipe => recipe.idMeal === meal.idMeal);
+                        const buttonText = isRecipeSaved ? 'Saved!' : 'Save Recipe';
+                        const buttonClass = isRecipeSaved ? 'saved' : '';
+                        const buttonDisabled = isRecipeSaved ? 'disabled' : '';
+
+                        recipeDetails.innerHTML = `
+                            <h2>${meal.strMeal}</h2>
+                            <img src="${meal.strMealThumb}" alt="${meal.strMeal}" onerror="this.src='https://via.placeholder.com/500x300?text=Image+Not+Available'">
+                            <div class="content-container">
+                                <div class="ingredients">
+                                    <h3>Ingredients</h3>
+                                    <ul>${ingredientsList}</ul>
+                                </div>
+                                <div class="instructions">
+                                    <h3>Instructions</h3>
+                                    <ol>${instructionsList}</ol>
+                                </div>
+                            </div>
+                            <button id="save-recipe-btn" class="${buttonClass}" ${buttonDisabled}>${buttonText}</button>
+                        `;
+                        
+                        const saveBtn = document.getElementById('save-recipe-btn');
+                        saveBtn.addEventListener('click', () => {
+                            saveRecipe(meal);
+                            showToast("Recipe Saved!");
+                            saveBtn.textContent = 'Saved!';
+                            saveBtn.classList.add('saved');
+                            saveBtn.disabled = true;
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching recipe details:', error);
+                        recipeDetails.innerHTML = '<p class="empty-message">Could not load recipe details. Please try again later.</p>';
+                        showToast("Failed to load recipe details", true);
+                    });
+            }
+            
+            function saveRecipe(meal) {
+                let savedRecipes = JSON.parse(localStorage.getItem('savedRecipes')) || [];
+                const isRecipeSaved = savedRecipes.some(recipe => recipe.idMeal === meal.idMeal);
+                if (!isRecipeSaved) {
+                    savedRecipes.push(meal);
+                    localStorage.setItem('savedRecipes', JSON.stringify(savedRecipes));
+                }
+            }
+            
+            function displaySavedRecipes() {
+                myRecipesContainer.innerHTML = '';
+                const savedRecipes = JSON.parse(localStorage.getItem('savedRecipes')) || [];
+                
+                if (savedRecipes.length === 0) {
+                    displayEmptyState(myRecipesContainer, "You have no saved recipes yet.");
+                    return;
+                }
+                
+                savedRecipes.forEach(meal => {
+                    const recipeCard = createRecipeCard(meal, false);
+                    
+                    const deleteBtnContainer = document.createElement('div');
+                    deleteBtnContainer.classList.add('delete-btn-container');
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.textContent = 'Delete';
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteRecipe(meal.idMeal);
+                    });
+                    
+                    deleteBtnContainer.appendChild(deleteBtn);
+                    recipeCard.appendChild(deleteBtnContainer);
+                    myRecipesContainer.appendChild(recipeCard);
+                });
+            }
+            
+            function deleteRecipe(mealId) {
+                let savedRecipes = JSON.parse(localStorage.getItem('savedRecipes')) || [];
+                const updatedRecipes = savedRecipes.filter(recipe => recipe.idMeal !== mealId);
+                localStorage.setItem('savedRecipes', JSON.stringify(updatedRecipes));
+                displaySavedRecipes();
+                showToast("Recipe deleted!");
+            }
+            
+            function createRecipeCard(meal, showScore) {
+                const recipeCard = document.createElement('div');
+                recipeCard.classList.add('recipe-card');
+                
+                const relevanceHtml = showScore ? `<p class="relevance-score">Relevance: ${meal.score || 0} / ${userIngredients.length}</p>` : '';
+                
+                recipeCard.innerHTML = `
+                    <img src="${meal.strMealThumb}" alt="${meal.strMeal}" onerror="this.src='https://via.placeholder.com/250x200?text=Image+Not+Available'">
+                    <h3>${meal.strMeal}</h3>
+                    ${relevanceHtml}
+                `;
+                recipeCard.addEventListener('click', () => {
+                    fetchRecipeDetails(meal.idMeal);
+                });
+                return recipeCard;
+            }
+        });
+    </script>
+</body>
+</html>
